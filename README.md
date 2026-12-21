@@ -10,7 +10,7 @@ My work covers computer vision, predictive modeling, and retrieval-augmented gen
 
 | Project | What it does | Stack | Demo |
 | --- | --- | --- | --- |
-| **[Customer Churn Prediction](./projects/customer-churn-prediction/)** | Predicts churn and provides customer-risk and revenue analysis | CatBoost, FastAPI, React, SQLite, Docker | [Dashboard](https://churn.greencat1.tech/) · [API](https://churn-api.greencat1.tech/docs) |
+| **[Customer Churn Prediction](./projects/customer-churn-prediction/)** | Predicts churn and provides customer-risk and revenue analysis | CatBoost, FastAPI, React, SQL, Docker | [Dashboard](https://churn.greencat1.tech/) · [API](https://churn-api.greencat1.tech/docs) |
 | **[Traffic Sign Detection](./projects/traffic-sign-detection/)** | Detects and classifies 55 traffic-sign classes with a two-stage model | YOLO, ResNet, PyTorch, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
 | **[RAG Portfolio Assistant](./projects/llm-portfolio-assistant/)** | Answers questions about this repository using semantic retrieval and a locally hosted LLM | FAISS, Sentence-Transformers, Ollama, FastAPI, Streamlit | [Assistant](https://rag.greencat1.tech/) · [API](https://rag-api.greencat1.tech/docs) |
 
@@ -21,7 +21,7 @@ A telecom churn prediction service built around a CatBoost model and a FastAPI b
 The current web interface is a React-based business dashboard. It reads prediction and model data through the API and includes customer filtering, churn-risk segmentation, revenue-at-risk estimates, and retention scenario modeling.
 
 - **23 REST endpoints**, including inference, labeling, and model-management operations.
-- **Approximately 95.7% recall** in the reported model evaluation, with precision around **39%**. The model emphasizes recall, so false positives are an expected trade-off.
+- **Approximately 95.7% recall** in the reported model evaluation.
 - Docker-based backend deployment, SQLite persistence, and a separately served dashboard.
 
 The financial figures in the dashboard are **estimates and user-adjustable scenarios**, not measured revenue recovered from a live retention campaign.
