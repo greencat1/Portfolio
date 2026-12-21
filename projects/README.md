@@ -8,7 +8,7 @@ Three applied ML systems covering classification, computer vision, and retrieval
 
 | Project | Focus | Main technologies | Demo |
 | --- | --- | --- | --- |
-| [Customer Churn Prediction](customer-churn-prediction/) | Customer-level churn scoring, labeling, retraining, and business analytics | CatBoost, FastAPI, React, Docker | [Dashboard](https://churn.greencat1.tech/) |
+| [Customer Churn Prediction](customer-churn-prediction/) | Customer-level churn scoring, labeling, retraining, and business analytics | CatBoost, FastAPI, React, Docker, SQL| [Dashboard](https://churn.greencat1.tech/) |
 | [Traffic Sign Detection](traffic-sign-detection/) | Two-stage detection/classification of 55 road-sign classes | YOLO, ResNet-18, PyTorch, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
 | [RAG Portfolio Assistant](llm-portfolio-assistant/) | Document ingestion, vector search, and local LLM-assisted Q&A | FAISS, Sentence-Transformers, Ollama, FastAPI, Streamlit | [Chat interface](https://rag.greencat1.tech/) |
 
