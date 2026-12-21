@@ -86,7 +86,7 @@ Completed data science coursework includes:
 - **University of Michigan:** Applied Data Science with Python; More Applied Data Science with Python.
 - **IBM:** Data Science Fundamentals with Python and SQL.
 
-Additional course materials and ongoing studies are organized in [`Courses/`](./Courses/). They are not all completed certifications.
+Additional course materials and ongoing studies are organized in [`Courses/`](./Courses/). 
 
 Research publications cover **SSD-based traffic-sign detection** and **YOLOv7-based traffic-sign detection**. See [`scientific_publications/`](./scientific_publications/) for the papers and supporting materials.
 
