@@ -36,7 +36,7 @@ The hosted React dashboard is served as a static site; the ML API runs separatel
 | Machine learning | Python, CatBoost, scikit-learn preprocessing |
 | Backend | FastAPI, Pydantic, REST API |
 | Frontend | React, JavaScript, HTML, CSS |
-| Storage | SQLite, serialized model artifacts, JSON metrics |
+| Storage | SQL DB, serialized model artifacts, JSON metrics |
 | Deployment | Docker / Docker Compose, VPS, Caddy |
 | Quality and access | pytest, API keys, RBAC, rate limiting |
 
