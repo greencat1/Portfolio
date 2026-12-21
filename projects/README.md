@@ -1,196 +1,65 @@
-# 🧠 Data Science & ML Portfolio
+# Machine Learning Projects
 
-Collection of production-ready and research-oriented machine learning projects.
+Three applied ML systems covering classification, computer vision, and retrieval-augmented generation. Each project includes model work and an application layer, with public demos available for the deployed services.
 
----
+[Portfolio website](https://greencat1.tech/) · [GitHub profile](https://github.com/greencat1)
 
-## 📁 Projects Overview
+## Projects
 
-| Project | Description | Tech Stack | Status |
-|--------|------------|------------|--------|
-| **customer-churn-prediction** | End-to-end churn prediction system with API, dashboard, and deployment | FastAPI, CatBoost, Streamlit, Docker, SQLite | ✅ Production |
-| **traffic-sign-detection** | Real-time traffic sign detection using YOLO + ResNet cascade (55 classes) | YOLO, PyTorch, Albumentations, FastAPI, WebSocket | ✅ Production |
-| **rag-portfolio-assistant** | RAG system for semantic search over ML portfolio | FastAPI, FAISS, Sentence-Transformers, Ollama, Streamlit, Docker | ✅ Production |
+| Project | Focus | Main technologies | Demo |
+| --- | --- | --- | --- |
+| [Customer Churn Prediction](customer-churn-prediction/) | Customer-level churn scoring, labeling, retraining, and business analytics | CatBoost, FastAPI, React, SQLite, Docker | [Dashboard](https://churn.greencat1.tech/) |
+| [Traffic Sign Detection](traffic-sign-detection/) | Two-stage detection/classification of 55 road-sign classes | YOLO, ResNet-18, PyTorch, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
+| [RAG Portfolio Assistant](llm-portfolio-assistant/) | Document ingestion, vector search, and local LLM-assisted Q&A | FAISS, Sentence-Transformers, Ollama, FastAPI, Streamlit | [Chat interface](https://rag.greencat1.tech/) |
 
----
+## Customer Churn Prediction
 
-## 🚀 Live Demo
+The churn service combines a CatBoost pipeline with a FastAPI application for predictions, customer labels, evaluation, and retraining. Its public React dashboard focuses on customer risk, revenue exposure, and retention planning.
 
+The backend has 23 documented API endpoints and API-key-based role controls. The high-recall model evaluation reports approximately **95.7% recall**, **39% precision**, and **0.84 ROC-AUC**. Those values describe a specific evaluation, not expected performance on every dataset.
 
-### 🚦 Traffic Sign Detection
-- **Live Demo:** https://cv.greencat1.tech/
-- **Video Guide:** https://www.youtube.com/watch?v=XS1jED6fzpY  
+The dashboard includes a scenario calculator for outreach campaigns. These calculations are assumptions-based estimates, **not measured retention uplift or realized savings**.
 
-> Real-time detection via browser camera (WebSocket streaming)
+**Links:** [Project files](customer-churn-prediction/) · [Dashboard](https://churn.greencat1.tech/) · [API documentation](https://churn-api.greencat1.tech/docs) · [Video walkthrough (earlier UI)](https://www.youtube.com/watch?v=zrF0L2pznhU)
 
----
+## Traffic Sign Detection
 
-### 📊 Customer Churn Prediction(keys = dashboard, user, admin)
-- **API Docs (Swagger):** https://churn-api.greencat1.tech/docs
-- **Dashboard (Streamlit):** https://churn.greencat1.tech/  
-- **Video Guide:** https://www.youtube.com/watch?v=zrF0L2pznhU  
+This project uses a two-stage model for 55 traffic sign classes. YOLO detects broad sign categories; five category-specific ResNet-18 classifiers refine the predictions. The split helps address visually similar classes and a highly imbalanced training set.
 
-> Fully deployed ML service with REST API + interactive UI
+Reported evaluation results:
 
---- 
+| Metric | Result |
+| --- | ---: |
+| mAP@0.50 | 94.07% |
+| Recall | 91.71% |
+| mAP@0.50 improvement over YOLO baseline | +12.7 percentage points |
 
-### 🤖 RAG Portfolio Assistant 
-- **Live Demo Dashboard:** https://rag.greencat1.tech/
-- **Swagger API Docs:** https://rag-api.greencat1.tech/docs
-- **GitHub:** [llm-portfolio-assistant](https://github.com/greencat1/Portfolio/tree/main/pet_projects/llm-portfolio-assistant)
+The source dataset had a class-frequency ratio of approximately **163:1**. Training used oversampling and augmentation. The demo streams inference results from FastAPI to a browser interface using WebSockets.
 
-> Ask questions about my portfolio — gets answers via semantic search + local LLM.
+**Links:** [Project files](traffic-sign-detection/) · [Live demo](https://cv.greencat1.tech/) · [Video walkthrough](https://www.youtube.com/watch?v=XS1jED6fzpY)
 
----
+## RAG Portfolio Assistant
 
-## 📊 Project Details
+The RAG assistant indexes project documents and source files so a user can ask questions about the portfolio. The ingestion pipeline processed **291 files into 8,361 chunks**, including Markdown, Python, notebooks, and PDFs.
 
----
+The system uses `BAAI/bge-small-en-v1.5` embeddings with FAISS for retrieval. Ollama serves local language models, including TinyLlama and Phi-3 Mini. A FastAPI backend and Streamlit interface expose the workflow, and Docker Compose runs the service components.
 
-### 🔹 1. Customer Churn Prediction (Production)
+The LLM receives retrieved context to ground its responses. As with any RAG system, retrieval and answer quality still need evaluation; using retrieved passages does not guarantee a correct answer.
 
-**Goal:**  
-Predict telecom customer churn and provide actionable insights for retention.
+**Links:** [Project files](llm-portfolio-assistant/) · [Live chat](https://rag.greencat1.tech/) · [API documentation](https://rag-api.greencat1.tech/docs)
 
-**Key Features:**
-- End-to-end pipeline: training → API → UI → deployment
-- REST API with **23 endpoints**
-- **Role-based authentication**
-- Interactive dashboard for business users
+## How the projects fit together
 
-**Model Performance:**
-- **Recall: 96%** (optimized for churn detection)
+The three projects approach deployment and system design from different directions:
 
-**Engineering Highlights:**
-- Modular FastAPI backend
-- Dockerized multi-service architecture
-- SQLite for lightweight persistence
-- Streamlit dashboard for visualization
+- **Churn:** serving tabular ML predictions and making the outputs usable for business decisions.
+- **Computer vision:** improving a classifier/detector cascade while keeping inference interactive.
+- **RAG:** turning heterogeneous technical files into retrievable context for local language models.
 
-**Impact:**
-- Full **production-ready ML system**
-- Covers complete ML lifecycle (MLOps mindset)
+Across the projects, the recurring tools are Python, FastAPI, Docker, and model evaluation. The user interfaces vary according to the task: React for the churn analytics product, a browser/WebSocket demo for vision, and Streamlit for the RAG assistant.
 
-**Repository:** `customer-churn-prediction/`
+Each project directory contains its own implementation notes and setup instructions.
 
----
+## Contact
 
-### 🔹 2. Traffic Sign Detection (Production)
-
-**Goal:**  
-Build a **high-accuracy real-time detection system** for 55 traffic sign classes.
-
-**Final Architecture:**
-- **Stage 1:** YOLO (5 categories)
-- **Stage 2:** 5× ResNet-18 (category-specific classification)
-
-**Key Results:**
-- **94.07% mAP50**
-- **91.71% Recall**
-- **+12.7% mAP improvement vs baseline YOLO**
-- Real-time inference via WebSocket
-
-**Key Challenges Solved:**
-- Extreme class imbalance (**163:1**) → fixed via oversampling + augmentation
-- Confusing classes → solved via **model specialization**
-- Real-time constraints → optimized pipeline
-
-**Engineering Highlights:**
-- Two-stage cascade architecture
-- FastAPI + WebSocket streaming
-- Browser-based UI (camera input)
-- Docker deployment
-
-**Impact:**
-- Significant quality boost over single-stage detector
-- Demonstrates **ML system design, not just modeling**
-
-**Repository:** `traffic-sign-detection/`
-
----
-
-### 🔹 3. RAG Portfolio Assistant (Production) 
-
-**Goal:**  
-Build a **question-answering system** over my entire ML portfolio using RAG (Retrieval-Augmented Generation).
-
-**How It Works:**
-1. User asks a question
-2. System finds relevant chunks via semantic search (FAISS)
-3. LLM generates answer based **only** on retrieved context
-
-**Key Features:**
-- 8,361 semantic chunks from 291 files (`.md`, `.ipynb`, `.py`, `.pdf`)
-- **FAISS** vector search on CPU
-- **BGE embeddings** (`BAAI/bge-small-en-v1.5`)
-- **Local LLM** (`tinyllama` / `phi3:mini` via Ollama)
-- FastAPI backend + Streamlit chat UI
-- Docker Compose deployment (3 containers)
-
-
-**Repository:** `llm-portfolio-assistant/`
-
----
-
-## 🧰 Tech Stack
-
-**Machine Learning**
-- PyTorch, CatBoost, Sentence-Transformers
-- Scikit-learn, FAISS
-- Ultralytics YOLO
-
-**Backend & Deployment**
-- FastAPI, Uvicorn
-- Docker, Docker Compose
-- WebSocket
-- Ollama (local LLM)
-
-**Data Processing**
-- Pandas, NumPy
-- Albumentations
-
-**Visualization**
-- Streamlit
-- Matplotlib / Seaborn
-
----
-
-## 💡 What This Portfolio Demonstrates
-
-- Building **end-to-end ML systems**
-- **RAG system design** (embeddings + vector search + LLM)
-- Strong understanding of:
-  - model vs system trade-offs
-  - real-time constraints
-  - class imbalance handling
-  - CPU optimization for LLMs
-- Experience with:
-  - production APIs
-  - deployment (Docker)
-  - interactive ML interfaces
-  - multi-format document parsing
-- Focus on **practical impact over toy models**
-
----
-
-## 🔮 Future Work
-
-- CI/CD for ML services  
-- Model monitoring & logging  
-- Experiment tracking (W&B / MLflow)  
-- Edge / mobile deployment  
-- RAG evaluation metrics (hit rate, MRR)
-
----
-
-## 👨‍💻 Author
-
-**Ivan Sazontov**
-
-- GitHub: https://github.com/greencat1  
-- Email: isazontov1@gmail.com  
-- Telegram: @Hammerschmidt1
-
----
-
-⭐ If you find this portfolio interesting, feel free to explore the repositories and give feedback!
+Ivan Sazontov · [Portfolio](https://greencat1.tech/) · [Email](mailto:isazontov1@gmail.com) · [Telegram](https://t.me/Hammerschmidt1)
