@@ -1,273 +1,584 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Road Sign Detector</title>
-    <style>
-        body {
-            font-family: monospace;
-            margin: 20px;
-            text-align: center;
-        }
-        button {
-            font-size: 16px;
-            padding: 10px 20px;
-            margin: 5px;
-            cursor: pointer;
-        }
-        #status {
-            color: green;
-            font-weight: bold;
-        }
-        .controls {
-            margin-bottom: 20px;
-        }
-        #video-container {
-            position: relative;
-            display: inline-block;
-        }
-        #video {
-            border: 2px solid #333;
-            background: #000;
-        }
-        #overlay-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            pointer-events: none;
-        }
-        pre {
-            background: #f4f4f4;
-            padding: 10px;
-            border-radius: 5px;
-            text-align: left;
-            max-width: 600px;
-            overflow-x: auto;
-            margin-top: 20px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f1">
+  <meta name="description" content="Live road sign recognition using a YOLO + ResNet computer vision pipeline.">
+  <title>Road Sign Detector — Live Vision</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f1;
+      --paper: #ffffff;
+      --ink: #242a28;
+      --secondary: #707873;
+      --muted: #9aa39d;
+      --line: #e3e7e1;
+      --accent: #d86b4e;
+      --accent-deep: #ae4c33;
+      --green: #487d64;
+      --green-soft: #edf6f0;
+      --dark: #202a2a;
+      --dark-alt: #263232;
+      --ui-font: "Segoe UI", "Aptos", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #d9a28c; outline-offset: 3px; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; }
+    .shell { max-width: 1456px; margin: auto; padding: 0 46px; }
+    .eyebrow, .mono { font-family: var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .eyebrow { font-size: 10px; font-weight: 700; color: var(--secondary); }
+    header { background: rgba(255,255,255,.78); border-bottom: 1px solid var(--line); }
+    .topbar { height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand-mark { width: 38px; height: 38px; border: 1.5px solid var(--ink); border-radius: 9px; display: grid; place-items: center; }
+    .brand-title { font-weight: 780; font-size: 15px; letter-spacing: -.035em; }
+    .brand-sub { display: block; color: var(--secondary); font-size: 10px; letter-spacing: .08em; margin-top: 3px; }
+    .top-meta { display: flex; align-items: center; gap: 12px; }
+    .top-tag { padding: 9px 12px; border: 1px solid var(--line); border-radius: 100px; font-family: var(--mono); font-size: 10px; color: #68716c; background: #fafbf8; }
+    .top-live { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--secondary); }
+    .dot { display: inline-block; flex: 0 0 auto; width: 7px; height: 7px; background: #a5ada7; border-radius: 50%; }
+    .dot.live { background: #5fbe89; box-shadow: 0 0 0 4px rgba(95,190,137,.12); }
+    .dot.connecting { background: #e7ac5e; }
+    main { padding-top: 48px; padding-bottom: 54px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding-bottom: 28px; }
+    .intro h1 { font-size: clamp(34px, 4.7vw, 60px); letter-spacing: -.064em; line-height: 1.03; font-weight: 660; margin: 11px 0 14px; }
+    .intro p { max-width: 620px; color: #65706a; font-size: 15px; line-height: 1.7; margin: 0; }
+    .intro-note { display: flex; align-items: center; gap: 12px; padding-bottom: 7px; white-space: nowrap; color: var(--secondary); font-family: var(--mono); font-size: 11px; }
+    .intro-note .hairline { width: 34px; height: 1px; background: #bdc5bd; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(315px, .87fr); gap: 22px; align-items: stretch; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 5px 26px rgba(23,32,29,.018); min-width: 0; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 22px; border-bottom: 1px solid var(--line); }
+    .panel-title { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 13px; }
+    .panel-title .vertical-line { height: 15px; width: 3px; border-radius: 2px; background: var(--accent); }
+    .panel-context { color: var(--muted); font-size: 10px; font-family: var(--mono); letter-spacing: .02em; }
+    .viewer-panel { overflow: hidden; }
+    .viewer-inner { padding: 18px; }
+    .viewer { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 7px; background: var(--dark); isolation: isolate; }
+    .viewer.is-active { aspect-ratio: var(--video-ratio, 16 / 9); }
+    .viewer::after { position: absolute; inset: 0; content: ""; pointer-events: none; border: 1px solid rgba(255,255,255,.12); border-radius: inherit; z-index: 7; }
+    .viewer-grid { position: absolute; inset: 0; opacity: .13; background-image: linear-gradient(#75908d 1px, transparent 1px), linear-gradient(90deg,#75908d 1px,transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), transparent 85%); }
+    #video, #overlay-canvas { position: absolute; width: 100%; height: 100%; inset: 0; }
+    #video { display: none; object-fit: fill; z-index: 1; background: #111; }
+    #overlay-canvas { pointer-events: none; z-index: 2; }
+    .viewer.is-active #video { display: block; }
+    .viewer .center-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-47%); text-align: center; width: min(85%, 320px); z-index: 3; }
+    .viewer.is-active .center-placeholder { display: none; }
+    .placeholder-symbol { width: 88px; height: 88px; border: 1px solid #425254; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 19px; color: #b6c9c3; position: relative; }
+    .placeholder-symbol::before, .placeholder-symbol::after { content: ""; position: absolute; background: #526565; }
+    .placeholder-symbol::before { width: 1px; height: 118px; }
+    .placeholder-symbol::after { width: 118px; height: 1px; }
+    .placeholder-symbol svg { position: relative; z-index: 1; background: var(--dark); padding: 7px; box-sizing: content-box; }
+    .center-placeholder strong { display: block; color: #f2f5f1; font-weight: 520; font-size: 18px; letter-spacing: -.025em; }
+    .center-placeholder p { color: #9bada8; font-size: 12px; line-height: 1.6; margin: 7px 0 0; }
+    .hud-top, .hud-bottom { position: absolute; z-index: 5; left: 17px; right: 17px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
+    .hud-top { top: 17px; }
+    .hud-bottom { bottom: 15px; }
+    .hud-chip { display: flex; gap: 8px; align-items: center; background: rgba(18,26,26,.82); backdrop-filter: blur(6px); color: #e7eee9; border: 1px solid rgba(230,244,232,.15); border-radius: 5px; padding: 8px 10px; font: 10px var(--mono); letter-spacing: .045em; }
+    .hud-chip .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #647870; }
+    .hud-chip .live-dot.running { background: #76d7a5; }
+    .hud-corner { font: 10px var(--mono); color: rgba(245,248,244,.77); }
+    .controlbar { padding: 2px 1px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .button-group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .btn { min-height: 41px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; border-radius: 6px; font-size: 12px; font-weight: 650; transition: background-color .15s ease, border-color .15s ease, transform .15s ease; border: 1px solid transparent; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.primary { background: var(--ink); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #3d4843; }
+    .btn.secondary { background: #fff; border-color: #d9dfd8; color: var(--ink); }
+    .btn.secondary:hover:not(:disabled) { background: #f4f6f2; }
+    .btn.quiet { color: #7b867f; background: transparent; border-color: transparent; }
+    .btn.quiet:hover:not(:disabled) { background: #f5f6f3; color: var(--ink); }
+    .btn:disabled { opacity: .37; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .readout { display: flex; align-items: center; gap: 8px; color: #88938c; font-family: var(--mono); font-size: 10px; }
+    .readout strong { color: #4c5752; font-weight: 600; }
+    .sidebar { display: flex; flex-direction: column; overflow: hidden; }
+    .endpoint-config { padding: 17px 22px; border-bottom: 1px solid var(--line); background: #fafbf9; }
+    .endpoint-config label { display: block; font-size: 11px; font-weight: 650; color: #56645b; margin-bottom: 8px; }
+    .endpoint-config input { display: block; width: 100%; min-height: 38px; padding: 9px 10px; background: #fff; border: 1px solid #dce3dc; color: var(--ink); border-radius: 6px; font: 11px var(--mono); outline: none; }
+    .endpoint-config input:focus { border-color: #8eae9b; box-shadow: 0 0 0 3px rgba(87,133,108,.1); }
+    .endpoint-config input:disabled { opacity: .65; }
+    .endpoint-config p { margin: 7px 0 0; font-size: 10px; color: #89938c; line-height: 1.55; }
+    .sidebar-status { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+    .status-line { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font-size: 13px; font-weight: 650; }
+    .sidebar-status p { font-size: 12px; color: #7c8680; line-height: 1.6; margin: 0; min-height: 18px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 19px 22px 20px; gap: 11px; border-bottom: 1px solid var(--line); }
+    .stat:not(:first-child) { border-left: 1px solid var(--line); padding-left: 14px; }
+    .stat strong { display: block; font-size: clamp(22px,2.3vw,29px); font-weight: 620; letter-spacing: -.05em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; color: var(--muted); font-size: 10px; margin-top: 7px; }
+    .feed-head { display: flex; justify-content: space-between; align-items: center; padding: 19px 22px 13px; }
+    .feed-head strong { font-size: 13px; }
+    .feed-head span { color: var(--muted); font-size: 10px; font-family: var(--mono); }
+    .detection-feed { flex: 1; min-height: 152px; max-height: 300px; overflow: auto; padding: 0 22px 10px; }
+    .empty-feed { min-height: 139px; display: grid; place-content: center; gap: 8px; text-align: center; color: #9ba59e; }
+    .empty-feed svg { margin: 0 auto; }
+    .empty-feed span { font-size: 12px; }
+    .detection-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #eef0eb; }
+    .detection-icon { width: 35px; height: 35px; display: grid; place-items: center; background: #f8eeea; color: #bf5b3f; border-radius: 7px; flex: none; }
+    .detection-copy { flex: 1; min-width: 0; }
+    .detection-copy strong { font-size: 12px; font-weight: 640; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .detection-copy span { display: block; font-size: 10px; color: #a0aaa2; font-family: var(--mono); margin-top: 4px; }
+    .confidence { font: 12px var(--mono); color: var(--ink); }
+    .confidence small { display: block; margin-top: 4px; height: 3px; width: 52px; background: #e9ede8; border-radius: 10px; overflow: hidden; }
+    .confidence small i { display: block; height: 100%; width: var(--confidence,0%); background: var(--accent); }
+    .threshold { padding: 16px 22px; background: #fbfcfa; border-top: 1px solid var(--line); }
+    .threshold-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #5c6961; margin-bottom: 12px; }
+    .threshold-head output { font-family: var(--mono); color: var(--ink); font-weight: 600; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 4px; border-radius: 10px; background: #dfe5de; outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid white; box-shadow: 0 0 0 1px var(--accent); }
+    input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 3px solid white; box-shadow: 0 0 0 1px var(--accent); }
+    .threshold p { margin: 9px 0 0; font-size: 10px; line-height: 1.5; color: #9da7a1; }
+    .metrics-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 40px; margin-bottom: 15px; }
+    .metrics-heading h2 { font-size: 17px; letter-spacing: -.028em; margin: 0; font-weight: 660; }
+    .metrics-heading span { color: var(--secondary); font-family: var(--mono); font-size: 10px; }
+    .details-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 15px; }
+    .detail-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 23px; }
+    .detail-card .eyebrow { margin-bottom: 16px; }
+    .detail-card strong { display: block; letter-spacing: -.04em; font-size: 27px; font-weight: 650; margin-bottom: 8px; }
+    .detail-card p { margin: 0; color: #849088; font-size: 12px; line-height: 1.5; }
+    .detail-card .linkish { font: 12px var(--mono); color: var(--green); }
+    .underbar { margin-top: 24px; border-top: 1px solid var(--line); padding: 24px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .underbar p { font-size: 11px; color: #829087; margin: 0; line-height: 1.6; }
+    details { position: relative; }
+    details summary { cursor: pointer; list-style: none; font: 11px var(--mono); color: #59655f; border-bottom: 1px solid #b6c4b9; padding: 4px 0; }
+    details summary::-webkit-details-marker { display: none; }
+    .raw-box { position: absolute; z-index: 30; bottom: 27px; right: 0; border-radius: 8px; background: #1e2928; border: 1px solid #3c4c48; box-shadow: 0 15px 50px #0002; width: min(460px, 85vw); max-height: 300px; overflow: auto; padding: 14px; color: #d2e7d9; }
+    .raw-box pre { margin: 0; font: 11px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; }
+    footer { font: 11px var(--mono); color: #98a39b; padding-bottom: 27px; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 19px; }
+    @media (max-width: 1000px) { .shell { padding: 0 25px; } .workspace { grid-template-columns: 1fr; } .sidebar { display: block; } .detection-feed { min-height: 125px; max-height: 260px; } .intro-note { display: none; } }
+    @media (max-width: 610px) { .shell { padding: 0 16px; } .topbar { height: 68px; } .top-tag { display: none; } .intro { padding-bottom: 23px; } main { padding-top: 31px; padding-bottom: 28px; } .intro h1 { font-size: 39px; } .intro p { font-size: 13px; } .panel-header { padding: 16px; } .viewer-inner { padding: 9px; } .hud-top, .hud-bottom { left: 10px; right: 10px; } .hud-top { top: 10px; } .hud-bottom { bottom: 10px; } .hud-chip { font-size: 9px; padding: 6px 7px; } .hud-corner { font-size: 9px; } .center-placeholder strong { font-size: 15px; } .center-placeholder p { font-size: 10px; } .placeholder-symbol { width: 58px; height: 58px; margin-bottom: 12px; } .placeholder-symbol::before { height: 80px; } .placeholder-symbol::after { width: 80px; } .placeholder-symbol svg { width: 23px; height: 23px; } .controlbar { padding: 12px 5px 5px; } .button-group { width: 100%; } .btn { min-height: 42px; flex: 1; padding: 0 10px; font-size: 11px; } .readout { width: 100%; justify-content: flex-end; } .details-grid { grid-template-columns: 1fr; gap: 10px; } .detail-card { padding: 19px; } .metrics-heading { margin-top: 28px; } .panel-context { display: none; } footer { font-size: 10px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+  </style>
 </head>
 <body>
-<div>
-    <h1>🚦 Road Sign Detector</h1>
-    <div class="controls">
-        <button id="startCameraBtn">📷 Enable Camera</button>
-        <button id="startDetectionBtn" disabled>🔄 Start Detection</button>
+  <header>
+    <div class="shell topbar">
+      <div class="brand" aria-label="Road Sign Detector">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round">
+            <path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="M8 12h8M12 8v8"/>
+          </svg>
+        </div>
+        <div><span class="brand-title">SIGNAL<span style="color:var(--accent)">.</span></span><span class="brand-sub">VISION SYSTEM / 01</span></div>
+      </div>
+      <div class="top-meta">
+        <span class="top-tag">YOLO + RESNET</span>
+        <span class="top-live"><i class="dot" id="topDot" aria-hidden="true"></i><span id="topStatus">System idle</span></span>
+      </div>
     </div>
-    <p>Status: <span id="status">Ready</span></p>
-    
-    <div id="video-container">
-        <video id="video" autoplay playsinline></video>
-        <canvas id="overlay-canvas"></canvas>
-    </div>
-    
-    <div id="result"></div>
-</div>
+  </header>
 
-<script>
-    // ============================================================
-    // Road Sign Detector - Real-time detection via WebSocket
-    // ============================================================
-    
-    // DOM element references
-    const video = document.getElementById('video');
-    const overlayCanvas = document.getElementById('overlay-canvas');
-    const overlayCtx = overlayCanvas.getContext('2d');
-    const statusSpan = document.getElementById('status');
-    const startCameraBtn = document.getElementById('startCameraBtn');
-    const startDetectionBtn = document.getElementById('startDetectionBtn');
-    
-    // State variables
-    let stream = null;          // Camera stream
-    let ws = null;              // WebSocket connection
-    let intervalId = null;      // Frame sending interval
-    
-    // ============================================================
-    // 1. Enable Camera - Request access to user's webcam
-    // ============================================================
-    startCameraBtn.onclick = async () => {
-        try {
-            statusSpan.innerText = 'Requesting camera access...';
-            
-            // Get user media stream from webcam
-            stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            video.srcObject = stream;
-            
-            // Wait for video metadata to load to get actual dimensions
-            await new Promise((resolve) => {
-                video.onloadedmetadata = () => {
-                    const width = video.videoWidth;
-                    const height = video.videoHeight;
-                    
-                    // Set video dimensions
-                    video.style.width = width + 'px';
-                    video.style.height = height + 'px';
-                    
-                    // Set overlay canvas dimensions to match video
-                    overlayCanvas.width = width;
-                    overlayCanvas.height = height;
-                    overlayCanvas.style.width = width + 'px';
-                    overlayCanvas.style.height = height + 'px';
-                    
-                    resolve();
-                };
-            });
-            
-            // Start playing the video stream
-            await video.play();
-            
-            statusSpan.innerText = '✅ Camera is working';
-            startCameraBtn.disabled = true;
-            startDetectionBtn.disabled = false;
-            
-        } catch (err) {
-            statusSpan.innerText = '❌ Camera error: ' + err.message;
-            console.error(err);
-        }
-    };
-    
-    // ============================================================
-    // 2. Start Detection - Connect WebSocket and send frames
-    // ============================================================
-    startDetectionBtn.onclick = () => {
-        // Clear existing interval if any
-        if (intervalId) {
-            clearInterval(intervalId);
-        }
-        
-        statusSpan.innerText = 'Connecting to WebSocket...';
-        
-        // Auto-select WebSocket protocol (ws:// or wss:// based on page protocol)
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/detect`;
-        
-        // Create WebSocket connection
-        ws = new WebSocket(wsUrl);
-        
-        // WebSocket event handlers
-        ws.onopen = () => {
-            statusSpan.innerText = '🟢 WebSocket connected, sending frames...';
-            startDetectionBtn.disabled = true;
-        };
-        
-        ws.onmessage = (event) => {
-            try {
-                // Parse detection results from server
-                const detections = JSON.parse(event.data);
-                statusSpan.innerText = `🎯 Signs detected: ${detections.length || 0}`;
-                
-                // Display raw detection data as formatted JSON
-                document.getElementById('result').innerHTML = '<pre>' + JSON.stringify(detections, null, 2) + '</pre>';
-                
-                // Draw bounding boxes on the video overlay
-                drawBoxesOnOverlay(detections);
-                
-            } catch (err) {
-                console.error('Parse error:', err);
-            }
-        };
-        
-        ws.onerror = (error) => {
-            statusSpan.innerText = '❌ WebSocket error - check if server is running';
-            console.error('WebSocket error:', error);
-        };
-        
-        ws.onclose = () => {
-            statusSpan.innerText = '🔴 WebSocket closed';
-            startDetectionBtn.disabled = false;
-            // Clear overlay when connection closes
-            overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        };
-        
-        // ============================================================
-        // Send frames to server at regular intervals
-        // ============================================================
-        const sendFrame = () => {
-            // Only send if WebSocket is open and video has valid dimensions
-            if (ws && ws.readyState === WebSocket.OPEN && video.videoWidth > 0) {
-                try {
-                    // Create temporary canvas to capture current video frame
-                    const tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = video.videoWidth;
-                    tempCanvas.height = video.videoHeight;
-                    const tempCtx = tempCanvas.getContext('2d');
-                    
-                    // Draw current video frame onto temporary canvas
-                    tempCtx.drawImage(video, 0, 0);
-                    
-                    // Convert canvas to JPEG blob
-                    tempCanvas.toBlob((blob) => {
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                            // Extract base64 data (remove "data:image/jpeg;base64," prefix)
-                            const base64data = reader.result.split(',')[1];
-                            if (ws.readyState === WebSocket.OPEN) {
-                                // Send frame to server via WebSocket
-                                ws.send(base64data);
-                            }
-                        };
-                        reader.readAsDataURL(blob);
-                    }, 'image/jpeg', 0.6); // 60% quality for performance
-                    
-                } catch (err) {
-                    console.error('Send frame error:', err);
-                }
-            }
-        };
-        
-        // Send frame every 300ms (~3-4 FPS, good balance for real-time detection)
-        intervalId = setInterval(sendFrame, 300);
-    };
-    
-    // ============================================================
-    // 3. Draw Bounding Boxes - Render detections on video overlay
-    // ============================================================
-    function drawBoxesOnOverlay(detections) {
-        // Clear previous drawings from canvas
-        overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        
-        // Nothing to draw if no detections
-        if (!detections || detections.length === 0) return;
-        
-        // Canvas dimensions in pixels
-        const canvasWidth = overlayCanvas.width;
-        const canvasHeight = overlayCanvas.height;
-        
-        // Iterate through all detected objects
-        for (const det of detections) {
-            const bbox = det.bbox;  // [x1, y1, x2, y2] - NORMALIZED (0-1)
-            
-            if (bbox && bbox.length === 4) {
-                // Convert normalized coordinates (0-1) to pixel coordinates
-                const x1 = bbox[0] * canvasWidth;
-                const y1 = bbox[1] * canvasHeight;
-                const x2 = bbox[2] * canvasWidth;
-                const y2 = bbox[3] * canvasHeight;
-                
-                const width = x2 - x1;
-                const height = y2 - y1;
-                
-                // Draw green bounding box rectangle
-                overlayCtx.strokeStyle = '#00ff00';
-                overlayCtx.lineWidth = 3;
-                overlayCtx.strokeRect(x1, y1, width, height);
-                
-                // Prepare label text with confidence
-                const label = det.class_name || `class_${det.class_number}`;
-                const confidence = det.confidence ? ` (${(det.confidence * 100).toFixed(0)}%)` : '';
-                const fullLabel = label + confidence;
-                
-                // Draw label background (green rectangle behind text)
-                overlayCtx.font = 'bold 14px Arial';
-                const textWidth = overlayCtx.measureText(fullLabel).width;
-                overlayCtx.fillStyle = '#00ff00';
-                overlayCtx.fillRect(x1, Math.max(0, y1 - 22), textWidth + 10, 20);
-                
-                // Draw label text (black on green background)
-                overlayCtx.fillStyle = '#000000';
-                overlayCtx.fillText(fullLabel, x1 + 5, Math.max(0, y1 - 5));
-            }
-        }
+  <main class="shell">
+    <section class="intro" aria-label="Project introduction">
+      <div>
+        <div class="eyebrow">Computer Vision / Live Application</div>
+        <h1>Road sign detection<span style="color:var(--accent)">.</span></h1>
+        <p>Real-time traffic sign recognition, powered by a two-stage detection pipeline. Connect your camera to identify signs and inspect the results as they arrive.</p>
+      </div>
+      <div class="intro-note"><i class="hairline"></i> 55 CLASSES · LIVE INFERENCE</div>
+    </section>
+
+    <section class="workspace" aria-label="Live detection workspace">
+      <div class="panel viewer-panel">
+        <div class="panel-header">
+          <span class="panel-title"><i class="vertical-line" aria-hidden="true"></i> Camera workspace</span>
+          <span class="panel-context">INPUT 01 / LIVE STREAM</span>
+        </div>
+        <div class="viewer-inner">
+          <div class="viewer" id="viewer">
+            <div class="viewer-grid" aria-hidden="true"></div>
+            <video id="video" autoplay muted playsinline aria-label="Camera stream"></video>
+            <canvas id="overlay-canvas" aria-label="Detection bounding boxes"></canvas>
+            <div class="hud-top">
+              <span class="hud-chip"><i class="live-dot" id="hudDot"></i><span id="hudLabel">CAMERA OFFLINE</span></span>
+              <span class="hud-corner">CAM 01</span>
+            </div>
+            <div class="center-placeholder" id="placeholder">
+              <div class="placeholder-symbol" aria-hidden="true">
+                <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7.5h3l1.5-2h7L17 7.5h3v11H4z"/><circle cx="12" cy="12.5" r="3.5"/>
+                </svg>
+              </div>
+              <strong>Camera feed is off</strong>
+              <p>Enable your camera to begin a new detection session.</p>
+            </div>
+            <div class="hud-bottom">
+              <span class="hud-corner" id="resolutionLabel">NO VIDEO SOURCE</span>
+              <span class="hud-corner" id="frameLabel">WS / STANDBY</span>
+            </div>
+          </div>
+          <div class="controlbar" style="margin-top:14px">
+            <div class="button-group">
+              <button class="btn primary" id="startCameraBtn" type="button">
+                <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                Enable camera
+              </button>
+              <button class="btn secondary" id="startDetectionBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6z"/></svg>
+                Start detection
+              </button>
+              <button class="btn quiet" id="stopCameraBtn" type="button" disabled>Stop camera</button>
+            </div>
+            <div class="readout">PIPELINE <strong>CAMERA → WS → MODEL</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel sidebar" aria-label="Detection results">
+        <div class="panel-header">
+          <span class="panel-title"><i class="vertical-line" aria-hidden="true"></i> Session overview</span>
+          <span class="panel-context">LIVE TELEMETRY</span>
+        </div>
+        <div class="endpoint-config">
+          <label for="websocketUrl">Inference server · WebSocket URL</label>
+          <input id="websocketUrl" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="wss://cv.greencat1.tech/ws/detect" aria-describedby="endpointHelp">
+          <p id="endpointHelp">For local HTML, use the live backend URL or ws://127.0.0.1:8000/ws/detect if your Python server runs locally.</p>
+        </div>
+        <div class="sidebar-status" role="status" aria-live="polite">
+          <div class="status-line"><i class="dot" id="statusDot"></i><span id="status">Ready to connect</span></div>
+          <p id="statusDetail">No active camera or WebSocket connection.</p>
+        </div>
+        <div class="stats" aria-label="Session statistics">
+          <div class="stat"><strong id="countStat">—</strong><span>Signs visible</span></div>
+          <div class="stat"><strong id="confidenceStat">—</strong><span>Avg. confidence</span></div>
+          <div class="stat"><strong id="fpsStat">—</strong><span>Results / sec</span></div>
+        </div>
+        <div class="feed-head"><strong>Detected signs</strong><span id="feedCount">0 OBJECTS</span></div>
+        <div class="detection-feed" id="result" aria-live="polite">
+          <div class="empty-feed" id="emptyFeed">
+            <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4h6M4 4v6M20 4h-6M20 4v6M4 20h6M4 20v-6M20 20h-6M20 20v-6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span>Detections will appear here</span>
+          </div>
+        </div>
+        <div class="threshold">
+          <div class="threshold-head"><label for="threshold">Minimum display confidence</label><output id="thresholdValue" for="threshold">30%</output></div>
+          <input type="range" id="threshold" min="0" max="95" value="30" step="5" aria-label="Minimum confidence for displayed detections">
+          <p>Filters the displayed results only. Model inference is unchanged.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section aria-labelledby="benchTitle">
+      <div class="metrics-heading"><h2 id="benchTitle">System &amp; model</h2><span>PROJECT REFERENCE</span></div>
+      <div class="details-grid">
+        <article class="detail-card"><div class="eyebrow">01 / Detection pipeline</div><strong>YOLO → ResNet</strong><p>Two-stage recognition across 55 traffic sign classes.</p></article>
+        <article class="detail-card"><div class="eyebrow">02 / Benchmark</div><strong>94.07%</strong><p>mAP@0.50 on the project evaluation dataset. Not live session accuracy.</p></article>
+        <article class="detail-card"><div class="eyebrow">03 / Transport</div><strong>WebSocket</strong><p>Browser camera frames sent to the Python inference backend.</p></article>
+      </div>
+    </section>
+
+    <div class="underbar">
+      <p>Camera access requires a secure browser context (HTTPS, localhost, or supported local file access). Video frames are sent to the WebSocket address shown above.</p>
+      <details><summary>View last API response</summary><div class="raw-box"><pre id="rawResponse">No response received yet.</pre></div></details>
+    </div>
+  </main>
+  <footer class="shell"><span>ROAD SIGN DETECTOR / CV PROJECT</span><span>WEB INTERFACE · V1.0</span></footer>
+
+  <script>
+    'use strict';
+    // The API contract is the same as the original Streamlit-era page:
+    // WebSocket /ws/detect; send base64-encoded JPEG frames;
+    // receive an array of {bbox:[x1,y1,x2,y2], class_name, class_number, confidence}.
+    // Bounding boxes are normalized coordinates in [0,1].
+    const WS_PATH = '/ws/detect';
+    const PUBLIC_WS_URL = 'wss://cv.greencat1.tech/ws/detect';
+    const SEND_INTERVAL_MS = 300;
+    const JPEG_QUALITY = 0.60;
+
+    const $ = (id) => document.getElementById(id);
+    const video = $('video');
+    const viewer = $('viewer');
+    const canvas = $('overlay-canvas');
+    const ctx = canvas.getContext('2d');
+    const cameraBtn = $('startCameraBtn');
+    const detectBtn = $('startDetectionBtn');
+    const stopCameraBtn = $('stopCameraBtn');
+    const thresholdInput = $('threshold');
+    const endpointInput = $('websocketUrl');
+    const isLocalPreview = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+    const sameOriginWs = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}${WS_PATH}`;
+    endpointInput.value = isLocalPreview ? PUBLIC_WS_URL : sameOriginWs;
+    function validatedEndpoint() {
+      const value = endpointInput.value.trim();
+      let parsed;
+      try { parsed = new URL(value); } catch (_) { throw new Error('Enter a full WebSocket URL, such as wss://cv.greencat1.tech/ws/detect'); }
+      if (!['ws:', 'wss:'].includes(parsed.protocol) || !parsed.hostname) {
+        throw new Error('The WebSocket URL must begin with ws:// or wss://');
+      }
+      if (location.protocol === 'https:' && parsed.protocol === 'ws:') {
+        throw new Error('An HTTPS page requires a secure wss:// WebSocket URL.');
+      }
+      return parsed.href;
     }
-</script>
+
+    const captureCanvas = document.createElement('canvas');
+    const captureCtx = captureCanvas.getContext('2d', { willReadFrequently: true });
+
+    let cameraStream = null;
+    let socket = null;
+    let sendTimer = null;
+    let encodingFrame = false;
+    let detectionEnabled = false;
+    let rawDetections = [];
+    let recentResultTimes = [];
+    let connectionId = 0;
+    let sessionCount = 0;
+
+    function setStatus(headline, description, mode = 'idle') {
+      $('status').textContent = headline;
+      $('statusDetail').textContent = description;
+      $('topStatus').textContent = mode === 'running' ? 'Detection live' : mode === 'connecting' ? 'Connecting' : cameraStream ? 'Camera ready' : 'System idle';
+      [$('statusDot'), $('topDot')].forEach(el => {
+        el.classList.toggle('live', mode === 'running');
+        el.classList.toggle('connecting', mode === 'connecting');
+      });
+      $('hudDot').classList.toggle('running', mode === 'running');
+      $('hudLabel').textContent = mode === 'running' ? 'LIVE DETECTION' : cameraStream ? 'CAMERA READY' : 'CAMERA OFFLINE';
+      $('frameLabel').textContent = mode === 'running' ? 'WS / CONNECTED' : 'WS / STANDBY';
+    }
+
+    function updateButtons() {
+      cameraBtn.disabled = Boolean(cameraStream);
+      stopCameraBtn.disabled = !cameraStream;
+      endpointInput.disabled = detectionEnabled || Boolean(socket && socket.readyState === WebSocket.CONNECTING);
+      detectBtn.disabled = !cameraStream || (!detectionEnabled && socket && socket.readyState === WebSocket.CONNECTING);
+      detectBtn.innerHTML = detectionEnabled
+        ? '<svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg> Stop detection'
+        : '<svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6z"/></svg> Start detection';
+      detectBtn.className = 'btn ' + (detectionEnabled ? 'primary' : 'secondary');
+    }
+
+    function clearOverlay() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    function normalizeDetections(message) {
+      if (Array.isArray(message)) return message;
+      if (message && Array.isArray(message.detections)) return message.detections;
+      throw new Error('Unexpected detection response format');
+    }
+    function getFiltered() {
+      const limit = Number(thresholdInput.value) / 100;
+      return rawDetections.filter(d => d.confidence == null ? true : Number.isFinite(Number(d.confidence)) ? Number(d.confidence) >= limit : true);
+    }
+    function prettyName(det) {
+      const raw = det.class_name ?? (det.class_number != null ? `Class ${det.class_number}` : 'Road sign');
+      return String(raw).replaceAll('_', ' ');
+    }
+    function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+    function drawDetections(detections) {
+      clearOverlay();
+      if (!canvas.width || !canvas.height) return;
+      const scale = canvas.width / Math.max(1, canvas.clientWidth);
+      for (const det of detections) {
+        const box = det.bbox;
+        if (!Array.isArray(box) || box.length !== 4 || !box.every(v => Number.isFinite(Number(v)))) continue;
+        let [x1,y1,x2,y2] = box.map(Number);
+        x1 = clamp(x1,0,1)*canvas.width; y1=clamp(y1,0,1)*canvas.height;
+        x2 = clamp(x2,0,1)*canvas.width; y2=clamp(y2,0,1)*canvas.height;
+        const w = x2-x1, h = y2-y1;
+        if (w <= 0 || h <= 0) continue;
+        const lw = Math.max(2, scale*1.5);
+        const fontSize = Math.max(12, Math.round(canvas.width / 70));
+        const padding = Math.round(fontSize*.52);
+        const label = prettyName(det) + (Number.isFinite(Number(det.confidence)) && det.confidence != null ? `  ${Math.round(Number(det.confidence)*100)}%` : '');
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = '#f48e68';
+        ctx.strokeRect(x1,y1,w,h);
+        ctx.font = `600 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+        const tw = ctx.measureText(label).width;
+        const tagWidth = Math.min(canvas.width,tw+padding*2);
+        const tagHeight = fontSize + padding*1.45;
+        const tx = clamp(x1,0,Math.max(0,canvas.width-tagWidth));
+        const ty = y1 >= tagHeight + 2 ? y1-tagHeight : y1;
+        ctx.fillStyle = '#ef805d';
+        ctx.fillRect(tx,ty,tagWidth,tagHeight);
+        ctx.fillStyle = '#222a28';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label,tx+padding,ty+tagHeight/2,tagWidth-padding*2);
+      }
+    }
+
+    function updateFeed() {
+      const visible = getFiltered();
+      $('countStat').textContent = detectionEnabled ? String(visible.length).padStart(2,'0') : '—';
+      $('feedCount').textContent = `${visible.length} OBJECT${visible.length === 1 ? '' : 'S'}`;
+      const confidences = visible.filter(d => d.confidence != null).map(d => Number(d.confidence)).filter(v => Number.isFinite(v) && v >= 0 && v <= 1);
+      $('confidenceStat').textContent = confidences.length ? `${Math.round(confidences.reduce((a,b)=>a+b,0)/confidences.length*100)}%` : '—';
+      const feed = $('result');
+      feed.replaceChildren();
+      if (visible.length === 0) {
+        const empty = document.createElement('div'); empty.className = 'empty-feed';
+        const note = document.createElement('span');
+        note.textContent = detectionEnabled ? 'No matching signs in the current frame' : 'Detections will appear here';
+        empty.appendChild(note); feed.appendChild(empty); return;
+      }
+      for (const det of visible.slice(0, 20)) {
+        const row = document.createElement('div'); row.className = 'detection-row';
+        const icon = document.createElement('div'); icon.className = 'detection-icon';
+        icon.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2.5 21 19H3L12 2.5Z"/><path d="M12 9v4m0 3h.01"/></svg>';
+        const copy = document.createElement('div'); copy.className = 'detection-copy';
+        const title = document.createElement('strong'); title.textContent = prettyName(det);
+        const description = document.createElement('span'); description.textContent = det.class_number != null ? `CLASS ${String(det.class_number).padStart(2,'0')}` : 'ROAD SIGN';
+        copy.append(title,description);
+        const confidence = document.createElement('div'); confidence.className = 'confidence';
+        const confidenceNum = det.confidence == null ? NaN : Number(det.confidence);
+        confidence.append(document.createTextNode(Number.isFinite(confidenceNum) ? `${Math.round(confidenceNum*100)}%` : '—'));
+        const bar = document.createElement('small'); const fill = document.createElement('i');
+        fill.style.setProperty('--confidence', Number.isFinite(confidenceNum) ? `${clamp(confidenceNum,0,1)*100}%` : '0%');
+        bar.append(fill); confidence.append(bar); row.append(icon,copy,confidence); feed.append(row);
+      }
+    }
+
+    function updateRate() {
+      const now = performance.now();
+      recentResultTimes = recentResultTimes.filter(t => now-t < 4000);
+      if (!detectionEnabled || recentResultTimes.length < 2) { $('fpsStat').textContent = detectionEnabled ? '0.0' : '—'; return; }
+      const seconds = (recentResultTimes.at(-1) - recentResultTimes[0]) / 1000;
+      $('fpsStat').textContent = seconds > 0 ? ((recentResultTimes.length-1)/seconds).toFixed(1) : '0.0';
+    }
+
+    async function enableCamera() {
+      if (cameraStream) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('Camera unavailable', 'Camera access requires HTTPS or localhost in a supported browser.', 'error'); return;
+      }
+      cameraBtn.disabled = true;
+      setStatus('Requesting permission', 'Allow access to the camera in your browser.', 'connecting');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+        cameraStream = stream;
+        video.srcObject = stream;
+        await new Promise((resolve,reject) => {
+          if (video.readyState >= 1 && video.videoWidth) { resolve(); return; }
+          video.addEventListener('loadedmetadata',resolve,{once:true});
+          video.addEventListener('error',reject,{once:true});
+        });
+        await video.play();
+        const w=video.videoWidth, h=video.videoHeight;
+        viewer.style.setProperty('--video-ratio',`${w} / ${h}`);
+        viewer.classList.add('is-active');
+        canvas.width=w; canvas.height=h;
+        captureCanvas.width=w; captureCanvas.height=h;
+        $('resolutionLabel').textContent=`${w} × ${h} / LIVE INPUT`;
+        setStatus('Camera connected', 'The video feed is ready. Start detection to send frames.', 'idle');
+      } catch(err) {
+        if (cameraStream) cameraStream.getTracks().forEach(track=>track.stop());
+        cameraStream = null; video.srcObject = null;
+        setStatus('Camera access failed', err && err.message ? err.message : 'Please check camera permissions.', 'error');
+      }
+      updateButtons();
+    }
+
+    function stopDetection(showStatus = true) {
+      ++connectionId;
+      detectionEnabled = false;
+      if (sendTimer) { clearInterval(sendTimer); sendTimer = null; }
+      const previousSocket=socket; socket=null;
+      if (previousSocket) { previousSocket.onclose=null; previousSocket.onerror=null; previousSocket.onmessage=null; previousSocket.onopen=null; if (previousSocket.readyState < WebSocket.CLOSING) previousSocket.close(1000,'Stopped by user'); }
+      encodingFrame = false;
+      rawDetections=[]; recentResultTimes=[];
+      clearOverlay(); updateFeed(); updateRate();
+      if (showStatus) setStatus(cameraStream ? 'Camera connected' : 'Ready to connect',cameraStream ? 'Detection stopped. Camera is still available.' : 'No active camera or connection.');
+      updateButtons();
+    }
+
+    function stopCamera() {
+      stopDetection(false);
+      if (cameraStream) { cameraStream.getTracks().forEach(track=>track.stop()); cameraStream=null; }
+      video.pause(); video.srcObject=null;
+      viewer.classList.remove('is-active');
+      $('resolutionLabel').textContent='NO VIDEO SOURCE';
+      canvas.width=canvas.height=0;
+      setStatus('Ready to connect','No active camera or WebSocket connection.');
+      updateButtons();
+    }
+
+    function sendFrame() {
+      if (!detectionEnabled || !socket || socket.readyState !== WebSocket.OPEN || encodingFrame || video.readyState < 2 || document.hidden) return;
+      if (socket.bufferedAmount > 500000) return; // Skip frames when the network is behind.
+      encodingFrame=true;
+      try {
+        captureCtx.drawImage(video,0,0,captureCanvas.width,captureCanvas.height);
+        const activeSocket=socket;
+        captureCanvas.toBlob(blob => {
+          if (!blob || !detectionEnabled || socket !== activeSocket || socket.readyState !== WebSocket.OPEN) { encodingFrame=false; return; }
+          const reader = new FileReader();
+          reader.onload=() => {
+            try { if (detectionEnabled && socket === activeSocket && socket.readyState === WebSocket.OPEN) activeSocket.send(String(reader.result).split(',')[1]); }
+            catch(error) { console.error('Frame transfer failed:',error); }
+            finally { encodingFrame=false; }
+          };
+          reader.onerror=()=>{encodingFrame=false;};
+          reader.readAsDataURL(blob);
+        },'image/jpeg',JPEG_QUALITY);
+      } catch(error) { encodingFrame=false; console.error('Frame capture failed:',error); }
+    }
+
+    function startDetection() {
+      if (!cameraStream) return;
+      if (detectionEnabled) { stopDetection(); return; }
+      let targetUrl;
+      try { targetUrl = validatedEndpoint(); }
+      catch(error) { setStatus('Invalid WebSocket URL', error.message, 'error'); return; }
+      const id=++connectionId;
+      setStatus('Connecting to inference', `Opening ${targetUrl} …`, 'connecting');
+      detectBtn.disabled=true;
+      try { socket=new WebSocket(targetUrl); }
+      catch(err) { setStatus('Connection failed',err.message,'error');updateButtons();return; }
+      updateButtons();
+      socket.onopen=() => {
+        if (id !== connectionId) return;
+        detectionEnabled=true;
+        sessionCount=0;
+        recentResultTimes=[];
+        setStatus('Detection running','Frames are being processed by the inference server.','running');
+        updateButtons();updateFeed();updateRate();
+        sendFrame();sendTimer=setInterval(sendFrame,SEND_INTERVAL_MS);
+      };
+      socket.onmessage=(event) => {
+        if (id !== connectionId) return;
+        try {
+          const payload=JSON.parse(event.data);
+          rawDetections=normalizeDetections(payload);
+          $('rawResponse').textContent=JSON.stringify(payload,null,2);
+          sessionCount++;
+          recentResultTimes.push(performance.now());
+          updateFeed();drawDetections(getFiltered());updateRate();
+          $('frameLabel').textContent=`WS / ${String(sessionCount).padStart(4,'0')} RESULTS`;
+        } catch(error) {
+          console.error('Invalid server response:',error);
+          setStatus('Response format error','Received data could not be interpreted as detections.','error');
+        }
+      };
+      socket.onerror=(event) => {
+        if (id !== connectionId) return;
+        console.error('WebSocket connection error:', event, 'Target:', targetUrl);
+        setStatus('WebSocket connection error', `Could not connect to ${targetUrl}. Check backend availability, HTTPS/TLS, endpoint path and server Origin restrictions.`, 'error');
+      };
+      socket.onclose=(event) => {
+        if(id !== connectionId) return;
+        const detail = `WebSocket closed (code ${event.code || 'unknown'}). Server: ${targetUrl}. Check browser console (F12) and Python server logs.`;
+        stopDetection(false);
+        setStatus('Connection closed', detail, 'error');
+      };
+    }
+
+    cameraBtn.addEventListener('click',enableCamera);
+    detectBtn.addEventListener('click',startDetection);
+    stopCameraBtn.addEventListener('click',stopCamera);
+    thresholdInput.addEventListener('input',()=>{
+      $('thresholdValue').textContent=`${thresholdInput.value}%`;
+      updateFeed();drawDetections(getFiltered());
+    });
+    window.addEventListener('pagehide',stopCamera);
+    updateButtons();
+  </script>
 </body>
 </html>
