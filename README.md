@@ -11,7 +11,7 @@ My work covers computer vision, predictive modeling, and retrieval-augmented gen
 | Project | What it does | Stack | Demo |
 | --- | --- | --- | --- |
 | **[Customer Churn Prediction](./projects/customer-churn-prediction/)** | Predicts churn and provides customer-risk and revenue analysis | CatBoost, FastAPI, React, SQL, Docker | [Dashboard](https://churn.greencat1.tech/) · [API](https://churn-api.greencat1.tech/docs) |
-| **[Traffic Sign Detection](./projects/traffic-sign-detection/)** | Detects and classifies 55 traffic-sign classes with a two-stage model | YOLO, ResNet, PyTorch, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
+| **[Traffic Sign Detection](./projects/traffic-sign-detection/)** | Detects and classifies 55 traffic-sign classes using a two-stage model with local browser and remote server inference | YOLO11, ResNet-18, PyTorch, ONNX Runtime Web, WebGPU, WASM, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
 | **[RAG Portfolio Assistant](./projects/llm-portfolio-assistant/)** | Answers questions about this repository using semantic retrieval and a locally hosted LLM | FAISS, Sentence-Transformers, Ollama, FastAPI, Streamlit | [Assistant](https://rag.greencat1.tech/) · [API](https://rag-api.greencat1.tech/docs) |
 
 ### Customer Churn Prediction
@@ -30,14 +30,23 @@ The financial figures in the dashboard are **estimates and user-adjustable scena
 
 ### Traffic Sign Detection
 
-A two-stage traffic-sign recognition pipeline: YOLO detects a sign and assigns it to one of five broad groups, then a group-specific ResNet-18 classifier identifies the final class. The model covers **55 classes**.
+A two-stage traffic-sign recognition system combining a YOLO11 detector with five category-specific ResNet-18 classifiers. YOLO localizes signs and predicts one of five broad categories; the corresponding ResNet identifies the final class among **55 traffic-sign classes**. The cascade was developed to improve recognition of visually similar signs in an imbalanced dataset.
 
-- **94.07% mAP@50** and **91.71% recall** in the reported evaluation.
-- **+12.7 percentage points mAP@50** compared with the baseline YOLO approach (81.36% → 94.07%).
-- Addressed a **163:1 class imbalance** with targeted oversampling and augmentation.
-- Exposes browser-camera inference through FastAPI and WebSockets.
+- **94.07% mAP@50**, **85.60% mAP@50–95**, **90.33% precision**, and **91.71% recall** in the reported model evaluation.
+- **+12.71 percentage points mAP@50** compared with the baseline YOLO approach (81.36% → 94.07%).
+- Addressed a **163:1 class imbalance** with targeted oversampling and image augmentation.
 
-[Live demo](https://cv.greencat1.tech/) · [Video walkthrough](https://www.youtube.com/watch?v=XS1jED6fzpY) · [Project files](./projects/traffic-sign-detection/)
+The web application supports three inference modes:
+
+- **Local GPU:** runs YOLO and ResNet directly in the browser through ONNX Runtime Web and WebGPU.
+- **Local CPU:** runs the same ONNX pipeline through WebAssembly (WASM), without requiring WebGPU.
+- **Remote server:** sends camera frames to a FastAPI inference service over WebSockets and receives detection results for visualization.
+
+The local pipeline runs inside a dedicated Web Worker, keeping model execution off the main UI thread. Camera frames remain on the user's device in local modes; remote inference sends frames to the server. The browser uses **six ONNX models totaling approximately 223 MB**, with bounded parallel downloads, sequential session initialization, download progress reporting, and Cache Storage reuse across visits when available. The interface provides live camera input, bounding boxes, classification confidence, and inference timing metrics.
+
+The reported accuracy metrics reflect the model evaluation and are not browser-specific latency or FPS benchmarks.
+
+[Live demo](https://cv.greencat1.tech/) · [Video walkthrough](https://www.youtube.com/watch?v=XS1jED6fzpY) · [Project files](./projects/traffic-sign-detection/) · [Frontend source](./projects/traffic-sign-detection/app/static/front-end/)
 
 ### RAG Portfolio Assistant
 
