@@ -215,7 +215,7 @@ The deployed demo uses **Caddy** to serve the frontend and proxy WebSocket infer
 | `https://cv.greencat1.tech/models/*.onnx` | Static model weights for local modes |
 | `wss://cv.greencat1.tech/ws/detect` | Remote inference endpoint |
 | `/var/www/cv/` | Static web root on the current VPS |
-| `127.0.0.1:8001` | FastAPI upstream behind Caddy |
+
 
 The deployed Caddy configuration separates `/ws/detect` from static traffic and serves model files with a one-week `Cache-Control` lifetime. Non-model assets are configured for revalidation. In addition to HTTP caching, the frontend maintains its own versioned Cache Storage entries for ONNX weights.
 
