@@ -4,10 +4,6 @@
 
 A browser-based, real-time traffic-sign recognition interface with three execution modes: **Local GPU (WebGPU)**, **Local CPU (WebAssembly)**, and **Remote Server (FastAPI over WebSocket)**. The local inference path uses a two-stage pipeline: a **YOLO11** detector predicts the bounding boxes and one of **five category-specific ResNet18** classifiers recognizes the sign. The displayed mapping covers **55 sign classes across five categories**.
 
-The frontend is written in **vanilla HTML, CSS, and JavaScript (ES modules)**. It does not require React, a JavaScript build step, or a frontend framework. Model execution in local modes uses **ONNX Runtime Web 1.22.0**.
-
-> **Project status.** This README documents the v6.1 frontend source code and its existing interfaces. Actual throughput, device compatibility, and model accuracy depend on the supplied `.onnx` weights, browser, hardware, and server. Do not interpret the architecture description as a measured performance claim.
-
 ## Contents
 
 1. [Features](#features)
