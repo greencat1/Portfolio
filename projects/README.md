@@ -8,8 +8,8 @@ Three applied ML systems covering classification, computer vision, and retrieval
 
 | Project | Focus | Main technologies | Demo |
 | --- | --- | --- | --- |
-| [Customer Churn Prediction](customer-churn-prediction/) | Customer-level churn scoring, labeling, retraining, and business analytics | CatBoost, FastAPI, React, Docker, SQL| [Dashboard](https://churn.greencat1.tech/) |
-| [Traffic Sign Detection](traffic-sign-detection/) | Two-stage detection/classification of 55 road-sign classes | YOLO, ResNet-18, PyTorch, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
+| [Customer Churn Prediction](customer-churn-prediction/) | Customer-level churn scoring, labeling, retraining, and business analytics | CatBoost, FastAPI, React, Docker, SQL | [Dashboard](https://churn.greencat1.tech/) |
+| [Traffic Sign Detection](traffic-sign-detection/) | Two-stage recognition of 55 road-sign classes with local browser and remote server inference | YOLO11, ResNet-18, PyTorch, ONNX Runtime Web, WebGPU, WASM, FastAPI, WebSockets | [Live demo](https://cv.greencat1.tech/) |
 | [RAG Portfolio Assistant](llm-portfolio-assistant/) | Document ingestion, vector search, and local LLM-assisted Q&A | FAISS, Sentence-Transformers, Ollama, FastAPI, Streamlit | [Chat interface](https://rag.greencat1.tech/) |
 
 ## Customer Churn Prediction
@@ -24,19 +24,39 @@ The dashboard includes a scenario calculator for outreach campaigns. These calcu
 
 ## Traffic Sign Detection
 
-This project uses a two-stage model for 55 traffic sign classes. YOLO detects broad sign categories; five category-specific ResNet-18 classifiers refine the predictions. The split helps address visually similar classes and a highly imbalanced training set.
+This project implements a two-stage traffic sign recognition pipeline combining a YOLO11 detector with five category-specific ResNet-18 classifiers. YOLO identifies the sign's location and broad category; the corresponding ResNet model performs fine-grained classification across 55 road-sign classes.
 
-Reported evaluation results:
+The architecture was developed to improve recognition of visually similar signs while addressing a highly imbalanced training dataset.
+
+**Reported model evaluation:**
 
 | Metric | Result |
 | --- | ---: |
 | mAP@0.50 | 94.07% |
+| mAP@0.50–0.95 | 85.60% |
+| Precision | 90.33% |
 | Recall | 91.71% |
-| mAP@0.50 improvement over YOLO baseline | +12.7 percentage points |
+| mAP@0.50 improvement over YOLO baseline | +12.71 percentage points |
 
-The source dataset had a class-frequency ratio of approximately **163:1**. Training used oversampling and augmentation. The demo streams inference results from FastAPI to a browser interface using WebSockets.
+The source dataset contained 2,838 images and 4,895 annotations, with a class-frequency ratio of approximately **163:1**. Training incorporated targeted oversampling, image augmentation, and fine-tuning of pretrained ResNet-18 models.
 
-**Links:** [Project files](traffic-sign-detection/) · [Live demo](https://cv.greencat1.tech/) · [Video walkthrough](https://www.youtube.com/watch?v=XS1jED6fzpY)
+### Browser and server inference
+
+The application supports three execution modes through a shared web interface:
+
+- **Local GPU (WebGPU):** runs the complete YOLO–ResNet pipeline in the browser using ONNX Runtime Web and GPU acceleration.
+- **Local CPU (WebAssembly):** executes the same pipeline through the ONNX Runtime Web WASM backend, without requiring a compatible WebGPU device.
+- **Remote Server (FastAPI/WebSocket):** sends camera frames to the deployed FastAPI inference service and receives detection results over a persistent WebSocket connection.
+
+Local inference runs inside a dedicated JavaScript Web Worker, separating model execution from the main UI thread. Camera frames remain on the user's device in both local modes; only remote inference transmits frames to the server.
+
+The browser implementation uses six exported ONNX models totaling approximately **223 MB**. Model loading includes concurrent downloads with bounded concurrency, sequential ONNX session initialization, transfer progress reporting, and persistent browser caching through the Cache Storage API. Previously downloaded weights can be reused across sessions, reducing repeated network transfers.
+
+The frontend also provides camera capture, configurable detection confidence, bounding-box visualization, classification results, and inference timing metrics. The deployed site is served over HTTPS through Caddy, with the remote inference endpoint proxied to FastAPI.
+
+Reported accuracy metrics come from the model evaluation pipeline and should not be interpreted as independently measured performance benchmarks for every browser execution backend or device.
+
+**Links:** [Project files](traffic-sign-detection/) · [Frontend implementation](traffic-sign-detection/app/static/front-end/) · [Live demo](https://cv.greencat1.tech/) · [Video walkthrough](https://www.youtube.com/watch?v=XS1jED6fzpY)
 
 ## RAG Portfolio Assistant
 
