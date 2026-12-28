@@ -1,0 +1,232 @@
+{
+  "0": {
+    "0": {
+      "class_number": 0,
+      "class_name": "forb_ahead"
+    },
+    "1": {
+      "class_number": 1,
+      "class_name": "forb_left"
+    },
+    "2": {
+      "class_number": 2,
+      "class_name": "forb_overtake"
+    },
+    "3": {
+      "class_number": 3,
+      "class_name": "forb_right"
+    },
+    "4": {
+      "class_number": 4,
+      "class_name": "forb_speed_over_10"
+    },
+    "5": {
+      "class_number": 5,
+      "class_name": "forb_speed_over_100"
+    },
+    "6": {
+      "class_number": 6,
+      "class_name": "forb_speed_over_130"
+    },
+    "7": {
+      "class_number": 7,
+      "class_name": "forb_speed_over_20"
+    },
+    "8": {
+      "class_number": 8,
+      "class_name": "forb_speed_over_30"
+    },
+    "9": {
+      "class_number": 9,
+      "class_name": "forb_speed_over_40"
+    },
+    "10": {
+      "class_number": 10,
+      "class_name": "forb_speed_over_5"
+    },
+    "11": {
+      "class_number": 11,
+      "class_name": "forb_speed_over_50"
+    },
+    "12": {
+      "class_number": 12,
+      "class_name": "forb_speed_over_60"
+    },
+    "13": {
+      "class_number": 13,
+      "class_name": "forb_speed_over_70"
+    },
+    "14": {
+      "class_number": 14,
+      "class_name": "forb_speed_over_80"
+    },
+    "15": {
+      "class_number": 15,
+      "class_name": "forb_speed_over_90"
+    },
+    "16": {
+      "class_number": 16,
+      "class_name": "forb_stopping"
+    },
+    "17": {
+      "class_number": 17,
+      "class_name": "forb_trucks"
+    },
+    "18": {
+      "class_number": 18,
+      "class_name": "forb_u_turn"
+    },
+    "19": {
+      "class_number": 19,
+      "class_name": "forb_weight_over_3.5t"
+    },
+    "20": {
+      "class_number": 20,
+      "class_name": "forb_weight_over_7.5t"
+    }
+  },
+  "1": {
+    "0": {
+      "class_number": 41,
+      "class_name": "warn_children"
+    },
+    "1": {
+      "class_number": 42,
+      "class_name": "warn_construction"
+    },
+    "2": {
+      "class_number": 43,
+      "class_name": "warn_crosswalk"
+    },
+    "3": {
+      "class_number": 44,
+      "class_name": "warn_cyclists"
+    },
+    "4": {
+      "class_number": 45,
+      "class_name": "warn_domestic_animals"
+    },
+    "5": {
+      "class_number": 46,
+      "class_name": "warn_other_dangers"
+    },
+    "6": {
+      "class_number": 47,
+      "class_name": "warn_poor_road_surface"
+    },
+    "7": {
+      "class_number": 48,
+      "class_name": "warn_roundabout"
+    },
+    "8": {
+      "class_number": 49,
+      "class_name": "warn_slippery_road"
+    },
+    "9": {
+      "class_number": 50,
+      "class_name": "warn_speed_bumper"
+    },
+    "10": {
+      "class_number": 51,
+      "class_name": "warn_traffic_light"
+    },
+    "11": {
+      "class_number": 52,
+      "class_name": "warn_tram"
+    },
+    "12": {
+      "class_number": 53,
+      "class_name": "warn_two_way_traffic"
+    },
+    "13": {
+      "class_number": 54,
+      "class_name": "warn_wild_animals"
+    }
+  },
+  "2": {
+    "0": {
+      "class_number": 27,
+      "class_name": "mand_bike_lane"
+    },
+    "1": {
+      "class_number": 28,
+      "class_name": "mand_left"
+    },
+    "2": {
+      "class_number": 29,
+      "class_name": "mand_left_right"
+    },
+    "3": {
+      "class_number": 30,
+      "class_name": "mand_pass_left"
+    },
+    "4": {
+      "class_number": 31,
+      "class_name": "mand_pass_left_right"
+    },
+    "5": {
+      "class_number": 32,
+      "class_name": "mand_pass_right"
+    },
+    "6": {
+      "class_number": 33,
+      "class_name": "mand_right"
+    },
+    "7": {
+      "class_number": 34,
+      "class_name": "mand_roundabout"
+    },
+    "8": {
+      "class_number": 35,
+      "class_name": "mand_straigh_left"
+    },
+    "9": {
+      "class_number": 36,
+      "class_name": "mand_straight"
+    },
+    "10": {
+      "class_number": 37,
+      "class_name": "mand_straight_right"
+    }
+  },
+  "3": {
+    "0": {
+      "class_number": 21,
+      "class_name": "info_bus_station"
+    },
+    "1": {
+      "class_number": 22,
+      "class_name": "info_crosswalk"
+    },
+    "2": {
+      "class_number": 23,
+      "class_name": "info_highway"
+    },
+    "3": {
+      "class_number": 24,
+      "class_name": "info_one_way_traffic"
+    },
+    "4": {
+      "class_number": 25,
+      "class_name": "info_parking"
+    },
+    "5": {
+      "class_number": 26,
+      "class_name": "info_taxi_parking"
+    }
+  },
+  "4": {
+    "0": {
+      "class_number": 38,
+      "class_name": "prio_give_way"
+    },
+    "1": {
+      "class_number": 39,
+      "class_name": "prio_priority_road"
+    },
+    "2": {
+      "class_number": 40,
+      "class_name": "prio_stop"
+    }
+  }
+}

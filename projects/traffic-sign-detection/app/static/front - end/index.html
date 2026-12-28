@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f6f5f1" />
+  <meta name="description" content="Interactive road sign detection: choose local GPU, local CPU, or remote server inference." />
+  <title>Road Sign Detector · Vision Lab</title>
+  <link rel="stylesheet" href="./styles.css?v=6.1.0" />
+  <script type="module" src="./app.js?v=6.1.0"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>VISION<span class="brand-fade">/</span>LAB</span></div>
+    <div class="topbar-right"><span class="topbar-tag">TRAFFIC SIGN DETECTION</span><span class="version">v6.1</span><a class="top-link" href="https://greencat1.tech" target="_blank" rel="noopener">Portfolio ↗</a></div>
+  </div>
+  <main class="workspace">
+    <header class="page-header">
+      <div><p class="eyebrow"><span class="eyebrow-index">01</span> COMPUTER VISION / LIVE INFERENCE</p><h1>Road sign detection<span class="period">.</span></h1><p class="subtitle">Two-stage sign recognition. Run locally on your GPU or CPU, or use the remote server.</p></div>
+      <div class="model-signature"><span class="model-signature-label">DETECTION PIPELINE</span><span class="model-signature-value">YOLO11 <span>→</span> ResNet18</span><span class="model-signature-foot">5 categories · 55 sign classes</span></div>
+    </header>
+    <div class="section-title"><span class="section-num">01 / 03</span><span>Inference environment</span></div>
+    <section class="mode-section">
+      <div class="mode-selector" role="group" aria-label="Inference mode">
+        <button type="button" class="mode-btn selected" data-mode="gpu"><span class="mode-icon">◈</span><span class="mode-name">Local GPU</span><span class="mode-meta">WEBGPU</span></button>
+        <button type="button" class="mode-btn" data-mode="cpu"><span class="mode-icon">▤</span><span class="mode-name">Local CPU</span><span class="mode-meta">WEBASSEMBLY</span></button>
+        <button type="button" class="mode-btn" data-mode="server"><span class="mode-icon">☁</span><span class="mode-name">Remote server</span><span class="mode-meta">WEBSOCKET</span></button>
+      </div>
+      <div class="mode-message"><span class="mode-message-dot"></span><span id="modeDescription">Uses your GPU with WebGPU. Processing speed depends on your device.</span></div>
+    </section>
+    <div class="section-title section-title-stream"><span class="section-num">02 / 03</span><span>Live camera</span><span id="connectionStatus" class="connection-status"><span class="status-led"></span> Idle</span></div>
+    <section class="main-grid">
+      <div class="viewer-column">
+        <div id="videoStage" class="video-stage">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay" aria-label="Detection bounding boxes"></canvas>
+          <div class="video-topbar"><span class="video-marker"><span class="live-dot"></span> LIVE SOURCE</span><span id="stageResolution">—</span></div>
+          <div id="emptyState" class="empty-state"><div class="reticle" aria-hidden="true"><span></span></div><h2>Camera not connected</h2><p>Enable your camera to begin live detection.</p></div>
+          <div id="loadingState" class="loading-state hidden"><div class="loading-spinner"></div><strong id="loadingTitle">Loading model</strong><span id="loadingMessage">Initializing inference engine...</span></div>
+          <div class="video-bottom"><span id="feedLabel">CAMERA INACTIVE</span><span id="feedTime">LOCAL / LIVE</span></div>
+        </div>
+        <div class="toolbar">
+          <button id="cameraBtn" class="btn btn-outline" type="button"><span class="btn-icon">◉</span> Enable camera</button>
+          <button id="detectBtn" class="btn btn-primary" type="button" disabled><span class="btn-play">▶</span> Start detection</button>
+          <button id="stopBtn" class="btn btn-text" type="button" disabled>Stop</button>
+          <span class="toolbar-spacer"></span><span id="privacyIndicator" class="toolbar-note">VIDEO STAYS ON YOUR DEVICE</span>
+        </div>
+        <div class="info-strip"><span class="info-dot"></span><span id="statusText" role="status" aria-live="polite">Ready. Enable your camera to start.</span></div>
+        <details class="technical"><summary>Connection & advanced settings <span>+</span></summary>
+          <div class="technical-inner"><div id="serverSettings" class="server-settings hidden"><label for="serverUrl">Server WebSocket endpoint</label><input id="serverUrl" type="url" spellcheck="false" autocomplete="off" placeholder="wss://cv.greencat1.tech/ws/detect"/><p>Used only in Remote server mode. On the live website, the default points to the same domain. You can enter another compatible endpoint.</p></div><label for="threshold">YOLO confidence threshold <output id="confidenceLabel">50%</output></label><input type="range" id="threshold" min="20" max="85" step="5" value="50" /><p>Confidence threshold applies to all modes. In local modes, models download to your browser; in server mode, camera frames are transmitted to the selected WebSocket endpoint.</p><div class="cache-settings"><span id="cacheNote">Model files are saved in this browser when storage is available. Browser cleanup can remove them.</span><button id="clearModelCache" class="cache-clear-btn" type="button">Clear saved ONNX models</button></div><label>Local performance breakdown</label><p id="timingBreakdown" aria-live="off">Start Local GPU or CPU to see stage timings.</p></div>
+        </details>
+      </div>
+      <aside class="results-column">
+        <div class="panel-head"><span>DETECTION OUTPUT</span><span id="panelMode">LOCAL GPU</span></div>
+        <div class="metrics"><div class="metric"><span class="metric-label">Objects detected</span><span class="metric-value" id="count">—</span></div><div class="metric"><span id="latencyLabel" class="metric-label">Inference time</span><span class="metric-value"><span id="latency">—</span><small>ms</small></span></div><div class="metric"><span class="metric-label">Updates per second</span><span class="metric-value" id="fps">—</span></div><div class="metric"><span class="metric-label">Processing</span><span class="metric-value metric-device" id="computeDevice">GPU</span></div></div>
+        <div class="result-heading"><span>Recognized signs</span><span id="signCount">0 / frame</span></div>
+        <div id="detectionsList" class="detection-list"><div class="no-detections"><div class="small-reticle">□</div><p>No detections yet</p><span>Detected sign classes and confidence will appear here.</span></div></div>
+        <div class="result-foot"><span class="legend-color"></span> Bounding box = detected object <span class="foot-spacer"></span><span>55 CLASSES</span></div>
+      </aside>
+    </section>
+    <div class="section-title section-title-about"><span class="section-num">03 / 03</span><span>About this system</span></div>
+    <section class="about-grid"><div><span class="about-number">01</span><strong>Detection</strong><p>YOLO11 identifies the location and general category of each road sign.</p></div><div><span class="about-number">02</span><strong>Classification</strong><p>One of five specialized ResNet18 classifiers assigns the final sign class.</p></div><div><span class="about-number">03</span><strong>Choose how to run</strong><p>Local modes keep camera frames on your device. Server mode sends frames to the configured inference endpoint.</p></div></section>
+  </main>
+
+  <div id="modelLoader" class="model-loader-backdrop hidden" aria-hidden="true">
+    <section class="model-loader-dialog" role="status" aria-live="off" aria-labelledby="modelLoaderTitle">
+      <div class="loader-overline"><span class="loader-pulse"></span><span>PREPARING INFERENCE</span><span class="loader-tag">ON YOUR DEVICE</span></div>
+      <div class="loader-heading">
+        <div><p class="loader-step-caption" id="modelLoaderEyebrow">INITIALIZING MODEL</p><h2 id="modelLoaderTitle">Getting everything ready<span class="period">.</span></h2></div>
+        <span id="modelLoaderPercent" class="loader-percent">—</span>
+      </div>
+      <p id="modelLoaderDescription" class="loader-description">All six models are prepared before any video frames are processed.</p>
+      <div class="loader-progress-track" id="modelLoaderTrack" role="progressbar"
+           aria-label="Model download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="modelLoaderFill" class="loader-progress-fill loader-indeterminate"></div>
+      </div>
+      <div class="loader-meta"><span id="modelLoaderBytes">Checking saved models…</span><span id="modelLoaderFile">0 / 6 inference sessions ready</span></div>
+      <div class="loader-model-list-heading"><strong>Model files</strong><span>Up to 3 parallel downloads · 1 session at a time</span></div>
+      <div id="loaderModels" class="loader-model-list" aria-label="Progress of six ONNX models"></div>
+      <div class="loader-steps">
+        <div class="loader-step active" id="loaderStageRuntime"><span class="loader-step-icon">01</span><span><strong>Inference engine</strong><small>Browser runtime</small></span><span class="loader-step-mark">•</span></div>
+        <div class="loader-step" id="loaderStageDownload"><span class="loader-step-icon">02</span><span><strong>Model files</strong><small>Up to 3 parallel downloads · ≈223 MB</small></span><span class="loader-step-mark">•</span></div>
+        <div class="loader-step" id="loaderStagePrepare"><span class="loader-step-icon">03</span><span><strong>GPU / CPU setup</strong><small>Creating an ONNX inference session</small></span><span class="loader-step-mark">•</span></div>
+      </div>
+      <div class="loader-footer"><p id="modelLoaderNote">ONNX weights are stored locally when your browser allows it. Future visits reuse saved weights, but GPU/CPU session setup repeats.</p><button id="modelLoaderCancel" type="button">Cancel</button></div>
+    </section>
+  </div>
+
+  <div id="welcome" class="welcome-backdrop" role="presentation">
+    <section class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeHeading" aria-describedby="welcomeIntro" tabindex="-1">
+      <div class="welcome-kicker"><span class="welcome-dot"></span> BEFORE YOU START <button type="button" id="welcomeClose" class="welcome-x" aria-label="Close introduction">×</button></div>
+      <h2 id="welcomeHeading">Choose where detection runs.</h2>
+      <p id="welcomeIntro" class="welcome-intro">Your experience depends on the processing mode and your hardware. You can change modes at any time.</p>
+      <div class="welcome-options" role="group" aria-label="Select inference mode">
+        <button type="button" class="welcome-option selected" data-welcome-mode="gpu"><span class="welcome-option-icon">◈</span><span class="welcome-option-copy"><strong>Local GPU</strong><small>Usually faster on supported devices. Uses your graphics hardware through WebGPU; initial model download is required.</small></span><span class="welcome-radio" aria-hidden="true"></span></button>
+        <button type="button" class="welcome-option" data-welcome-mode="cpu"><span class="welcome-option-icon">▤</span><span class="welcome-option-copy"><strong>Local CPU</strong><small>Wider compatibility, usually slower. Speed depends on your device and available CPU resources.</small></span><span class="welcome-radio" aria-hidden="true"></span></button>
+        <button type="button" class="welcome-option" data-welcome-mode="server"><span class="welcome-option-icon">☁</span><span class="welcome-option-copy"><strong>Remote server</strong><small>No local model download. The server is in the USA; your latency may be higher if you're far away.</small></span><span class="welcome-radio" aria-hidden="true"></span></button>
+      </div>
+      <p class="welcome-privacy"><strong>Privacy:</strong> Local GPU/CPU keeps camera frames on your device. Remote server sends them for processing. Camera permission is requested only when you enable it.</p>
+      <button type="button" id="welcomeContinue" class="welcome-continue">Continue with Local GPU <span aria-hidden="true">→</span></button>
+      <p class="welcome-note">WebGPU requires a compatible browser and graphics device. All modes can be changed later.</p>
+    </section>
+  </div>
+  <footer class="footer"><span>VISION/LAB — TRAFFIC SIGN DETECTION</span><span>Built by Ivan Sazontov</span></footer>
+</body></html>
